@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Translate Pro" />
-  <link rel="manifest" href="/manifest.json" />
+  <link rel="manifest" href="manifest.json" />
   <title>TRANSLATE PRO</title>
   <style>
     :root {
@@ -216,7 +216,7 @@
     function updateStatusStrip() {
       const strip = document.getElementById("statusStrip");
       const text = document.getElementById("statusText");
-      if (!state.apiKey) { text.textContent = "Add your Gemini API key in Settings for live translation."; strip.classList.add("show"); }
+      if (!state.apiKey) { text.textContent = "API key needed for live Gemini translation."; strip.classList.add("show"); }
       else { strip.classList.remove("show"); }
     }
     function autoResize(ta) { ta.style.height = "auto"; ta.style.height = Math.max(28, ta.scrollHeight) + "px"; }
@@ -274,8 +274,7 @@
         `Translate the following ${getLang(sourceCode).name} text into these languages: ${targetCodes.join(", ")}.`,
         "Return ONLY a valid JSON object mapping each language code to its natural translation.",
         "Text:", text
-      ].join("
-");
+      ].join("\n");
       try {
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model || "gemini-2.5-flash")}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
         const res = await fetch(endpoint, {
@@ -331,7 +330,7 @@
       document.getElementById("settingsSheet").classList.remove("open"); showToast("Saved");
     });
     document.querySelectorAll(".backdrop").forEach(b => b.addEventListener("click", e => { if (e.target === b) b.classList.remove("open"); }));
-    if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {})); }
+    if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }
     updateStatusStrip(); renderRows();
   </script>
 </body>

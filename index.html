@@ -4,164 +4,494 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#121212" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Translate Pro" />
   <link rel="manifest" href="manifest.json" />
   <title>TRANSLATE PRO</title>
   <style>
-    :root { --bg:#121212; --surface:#1b1d21; --divider:#262626; --text:#f3f4f6; --muted:#9ca3af; --accent:#5b8def; --ok:#22c55e; }
-    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-    html,body { margin:0; padding:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; min-height:100dvh; }
-    .app { max-width:680px; margin:0 auto; min-height:100dvh; display:flex; flex-direction:column; padding-bottom:68px; }
-    .topbar { position:sticky; top:0; z-index:20; display:flex; align-items:center; justify-content:space-between; height:56px; padding:0 14px; background:#121212; border-bottom:1px solid var(--divider); }
-    .icon-btn { width:40px; height:40px; border:0; border-radius:10px; background:transparent; color:var(--accent); display:grid; place-items:center; cursor:pointer; font-size:18px; }
-    .title { font-size:16px; font-weight:700; letter-spacing:.08em; }
-    .row { display:grid; grid-template-columns:92px 1fr 44px; gap:10px; padding:14px; border-bottom:1px solid var(--divider); }
-    .row.translating { background:rgba(91,141,239,.07); }
-    .flag { font-size:24px; line-height:1; }
-    .code-select { background:transparent; color:var(--muted); border:0; font-size:13px; font-weight:700; }
-    .lang-name { font-size:12px; color:var(--muted); display:block; margin-bottom:4px; }
-    .row-input { width:100%; border:0; outline:0; background:transparent; color:var(--text); font-size:17px; resize:none; min-height:28px; font-family:inherit; }
-    .row-input[dir="rtl"] { text-align:right; }
-    .copy-btn { width:40px; height:40px; border:0; background:transparent; color:var(--accent); cursor:pointer; }
-    .copy-btn.copied { color:var(--ok); }
-    .bottombar { position:fixed; left:0; right:0; bottom:0; display:grid; grid-template-columns:1fr 1fr; background:#121212; border-top:1px solid var(--divider); }
-    .bottom-btn { height:54px; border:0; background:transparent; color:var(--accent); font-size:15px; font-weight:600; cursor:pointer; }
-    .bottom-btn + .bottom-btn { border-left:1px solid var(--divider); }
-    .backdrop { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.65); display:none; align-items:flex-end; justify-content:center; }
-    .backdrop.open { display:flex; }
-    .sheet { width:100%; max-width:680px; background:var(--surface); border-top-left-radius:18px; border-top-right-radius:18px; padding:16px; }
-    .sheet-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
-    .lang-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
-    .lang-choice { padding:10px; border-radius:10px; border:1px solid #2c313b; background:#14161a; color:var(--text); text-align:left; cursor:pointer; }
-    .field { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
-    .field input { padding:11px 12px; border-radius:10px; border:1px solid #303642; background:#111317; color:var(--text); }
-    .primary-btn { width:100%; padding:12px; border:0; border-radius:10px; background:var(--accent); color:#0b101b; font-weight:700; cursor:pointer; }
-    .toast { position:fixed; left:50%; bottom:76px; transform:translateX(-50%); background:#232832; color:var(--text); padding:8px 14px; border-radius:999px; font-size:13px; opacity:0; transition:.2s; z-index:80; pointer-events:none; }
-    .toast.show { opacity:1; }
+    :root {
+      --bg: #121212;
+      --surface: #1b1d21;
+      --divider: #262626;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #5b8def;
+      --accent-soft: rgba(91, 141, 239, 0.14);
+      --ok: #22c55e;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100dvh; overflow-x: hidden;
+    }
+    .app {
+      max-width: 680px; margin: 0 auto; min-height: 100dvh;
+      display: flex; flex-direction: column;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(68px + env(safe-area-inset-bottom));
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 56px; padding: 0 14px;
+      background: rgba(18, 18, 18, 0.96); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--divider);
+    }
+    .icon-btn {
+      width: 40px; height: 40px; border: 0; border-radius: 10px;
+      background: transparent; color: var(--accent);
+      display: grid; place-items: center; cursor: pointer; font-size: 18px;
+    }
+    .icon-btn:active { background: var(--accent-soft); }
+    .title { font-size: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; user-select: none; }
+    .status-strip {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 14px; font-size: 12px; background: #171a20;
+      border-bottom: 1px solid var(--divider); color: var(--muted);
+    }
+    .status-strip.show { display: flex; }
+    .status-strip.err { background: rgba(239, 68, 68, 0.12); color: #fca5a5; }
+    .status-strip button {
+      border: 1px solid rgba(91,141,239,0.45); background: var(--accent-soft);
+      color: var(--accent); border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer; white-space: nowrap;
+    }
+    .rows { flex: 1; display: flex; flex-direction: column; }
+    .row {
+      display: grid; grid-template-columns: 92px 1fr 44px; align-items: start;
+      gap: 10px; padding: 14px; border-bottom: 1px solid var(--divider); transition: background 0.2s ease;
+    }
+    .row.translating { background: rgba(91, 141, 239, 0.07); }
+    .lang-col { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
+    .flag { font-size: 24px; line-height: 1; }
+    .code-select {
+      appearance: none; -webkit-appearance: none; background: transparent; color: var(--muted);
+      border: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; padding: 2px 16px 2px 0; cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position: calc(100% - 8px) 8px, calc(100% - 4px) 8px; background-size: 4px 4px, 4px 4px; background-repeat: no-repeat;
+    }
+    .text-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .lang-name { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .row-input {
+      width: 100%; border: 0; outline: 0; background: transparent; color: var(--text);
+      font-size: 17px; line-height: 1.4; resize: none; min-height: 28px; padding: 0; font-family: inherit;
+    }
+    .row-input::placeholder { color: #525866; }
+    .row-input[dir="rtl"] { text-align: right; font-size: 19px; }
+    .copy-btn {
+      width: 40px; height: 40px; border: 0; border-radius: 10px;
+      background: transparent; color: var(--accent); display: grid; place-items: center; cursor: pointer; margin-top: 2px; font-size: 18px;
+    }
+    .copy-btn:active, .copy-btn.copied { background: var(--accent-soft); color: var(--ok); }
+    .bottombar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+      display: grid; grid-template-columns: 1fr 1fr;
+      background: rgba(18, 18, 18, 0.96); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--divider); padding-bottom: env(safe-area-inset-bottom);
+    }
+    .bottom-btn {
+      height: 54px; border: 0; background: transparent; color: var(--accent);
+      font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+    }
+    .bottom-btn:active { background: var(--accent-soft); }
+    .bottom-btn + .bottom-btn { border-left: 1px solid var(--divider); }
+    .backdrop {
+      position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.65);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .backdrop.open { display: flex; }
+    .sheet {
+      width: 100%; max-width: 680px; max-height: 82dvh; background: var(--surface);
+      border-top-left-radius: 18px; border-top-right-radius: 18px; border-top: 1px solid #2e333d; padding: 16px; overflow-y: auto;
+    }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .sheet-head h3 { margin: 0; font-size: 15px; }
+    .lang-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .lang-choice {
+      display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid #2c313b; background: #14161a; color: var(--text); font-size: 14px; cursor: pointer; text-align: left;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .field input, .field select {
+      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #303642;
+      background: #111317; color: var(--text); font-size: 14px;
+    }
+    .primary-btn {
+      width: 100%; padding: 12px; border: 0; border-radius: 10px;
+      background: var(--accent); color: #0b101b; font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(12px); background: #232832; color: var(--text);
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 80;
+      max-width: 92vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
   <div class="app">
     <header class="topbar">
-      <button class="icon-btn" id="menuBtn" type="button">☰</button>
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Settings">☰</button>
       <div class="title">TRANSLATE PRO</div>
-      <button class="icon-btn" id="resetBtn" type="button">✕</button>
+      <button class="icon-btn" id="resetBtn" type="button" aria-label="Clear all">✕</button>
     </header>
-    <main id="rowsContainer"></main>
+    <div class="status-strip" id="statusStrip">
+      <span id="statusText">API key needed for live Gemini translation.</span>
+      <button id="openKeyBtn" type="button">Set API Key</button>
+    </div>
+    <main class="rows" id="rowsContainer"></main>
   </div>
+
   <nav class="bottombar">
-    <button class="bottom-btn" id="addLangBtn" type="button">+ Add language</button>
-    <button class="bottom-btn" id="clearBtn" type="button">Clear</button>
+    <button class="bottom-btn" id="addLangBtn" type="button"><span>+ Add language</span></button>
+    <button class="bottom-btn" id="clearBtn" type="button"><span>Clear</span></button>
   </nav>
-  <div class="backdrop" id="langSheet"><div class="sheet"><div class="sheet-head"><h3>Add Language</h3><button class="icon-btn" id="closeLangSheet" type="button">✕</button></div><div class="lang-grid" id="langGrid"></div></div></div>
-  <div class="backdrop" id="settingsSheet"><div class="sheet"><div class="sheet-head"><h3>Settings</h3><button class="icon-btn" id="closeSettingsSheet" type="button">✕</button></div><div class="field"><label>Gemini API Key</label><input id="apiKeyInput" type="password" placeholder="AIza..." /></div><div class="field"><label>Model</label><input id="modelInput" type="text" value="gemini-2.5-flash" /></div><button class="primary-btn" id="saveSettingsBtn" type="button">Save Settings</button></div></div>
+
+  <div class="backdrop" id="langSheet">
+    <div class="sheet">
+      <div class="sheet-head"><h3>Add Language</h3><button class="icon-btn" id="closeLangSheet" type="button">✕</button></div>
+      <div class="lang-grid" id="langGrid"></div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="settingsSheet">
+    <div class="sheet">
+      <div class="sheet-head"><h3>Translate Pro Settings</h3><button class="icon-btn" id="closeSettingsSheet" type="button">✕</button></div>
+      <div class="field">
+        <label for="apiKeyInput">Gemini API Key (stored locally on this device)</label>
+        <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="modelSelect">Gemini Model</label>
+        <select id="modelSelect">
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+        </select>
+      </div>
+      <button class="primary-btn" id="saveSettingsBtn" type="button">Save Settings</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
+
   <script>
     const LANGUAGES = [
-      { code:"EN", name:"English", flag:"🇬🇧", rtl:false },
-      { code:"TR", name:"Turkish", flag:"🇹🇷", rtl:false },
-      { code:"SQ", name:"Albanian", flag:"🇦🇱", rtl:false },
-      { code:"MK", name:"Macedonian", flag:"🇲🇰", rtl:false },
-      { code:"BS", name:"Bosnian", flag:"🇧🇦", rtl:false },
-      { code:"AR", name:"Arabic", flag:"🇸🇦", rtl:true },
-      { code:"DE", name:"German", flag:"🇩🇪", rtl:false }
+      { code: "EN", name: "English", flag: "🇬🇧", rtl: false },
+      { code: "TR", name: "Turkish", flag: "🇹🇷", rtl: false },
+      { code: "SQ", name: "Albanian", flag: "🇦🇱", rtl: false },
+      { code: "MK", name: "Macedonian", flag: "🇲🇰", rtl: false },
+      { code: "BS", name: "Bosnian", flag: "🇧🇦", rtl: false },
+      { code: "AR", name: "Arabic", flag: "🇸🇦", rtl: true },
+      { code: "DE", name: "German", flag: "🇩🇪", rtl: false },
+      { code: "FR", name: "French", flag: "🇫🇷", rtl: false },
+      { code: "IT", name: "Italian", flag: "🇮🇹", rtl: false },
+      { code: "ES", name: "Spanish", flag: "🇪🇸", rtl: false },
+      { code: "EL", name: "Greek", flag: "🇬🇷", rtl: false },
+      { code: "SR", name: "Serbian", flag: "🇷🇸", rtl: false }
     ];
-    const STORAGE_KEY = "translate_pro_v2_state";
-    let state = (() => {
-      try { const r = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); if (r?.codes?.length) return r; } catch (_) {}
-      return { codes: LANGUAGES.map(l => l.code), apiKey: "", model: "gemini-2.5-flash" };
-    })();
-    let timer = null, reqId = 0;
-    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    const getLang = c => LANGUAGES.find(l => l.code === c) || LANGUAGES[0];
-    const toast = m => { const el = document.getElementById("toast"); el.textContent = m; el.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2600); };
-    const resize = ta => { ta.style.height = "auto"; ta.style.height = Math.max(28, ta.scrollHeight) + "px"; };
+    const DEFAULT_CODES = ["EN", "TR", "SQ", "MK", "BS", "AR", "DE"];
+    const STORAGE_KEY = "translate_pro_v3_state";
 
-    function render() {
-      const box = document.getElementById("rowsContainer");
-      box.innerHTML = "";
-      state.codes.forEach((code, i) => {
-        const lang = getLang(code);
-        const row = document.createElement("div");
-        row.className = "row"; row.dataset.code = code;
-        row.innerHTML = `
-          <div><div class="flag">${lang.flag}</div><select class="code-select">${LANGUAGES.map(l => `<option value="${l.code}" ${l.code===code?"selected":""}>${l.code}</option>`).join("")}</select></div>
-          <div><span class="lang-name">${lang.name}</span><textarea class="row-input" rows="1" ${lang.rtl?'dir="rtl"':""} placeholder="Enter text..."></textarea></div>
-          <button class="copy-btn" type="button">⧉</button>`;
-        const sel = row.querySelector(".code-select"), ta = row.querySelector(".row-input"), cp = row.querySelector(".copy-btn");
-        sel.addEventListener("change", () => { state.codes[i] = sel.value; save(); render(); });
-        ta.addEventListener("input", () => {
-          resize(ta);
-          const v = ta.value.trim();
-          clearTimeout(timer);
-          if (v) timer = setTimeout(() => translateFrom(code, v), 500);
-        });
-        cp.addEventListener("click", async () => {
-          if (!ta.value) return;
-          try { await navigator.clipboard.writeText(ta.value); } catch (_) {}
-          cp.classList.add("copied"); toast(`Copied ${code}`); setTimeout(() => cp.classList.remove("copied"), 800);
-        });
-        box.appendChild(row);
-      });
+    let state = loadState();
+    let debounceTimer = null;
+    let activeRequestId = 0;
+    let activeController = null;
+
+    function loadState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (raw && Array.isArray(raw.codes) && raw.codes.length) {
+          return {
+            codes: raw.codes,
+            apiKey: (raw.apiKey || "").trim(),
+            model: (raw.model || "gemini-2.5-flash").trim()
+          };
+        }
+      } catch (_) {}
+      return { codes: [...DEFAULT_CODES], apiKey: "", model: "gemini-2.5-flash" };
     }
 
-    async function translateFrom(src, text) {
-      if (!state.apiKey) { toast("Set Gemini API key in menu"); return; }
-      const targets = state.codes.filter(c => c !== src);
-      if (!targets.length) return;
-      const id = ++reqId;
-      const rows = [...document.querySelectorAll(".row")].filter(r => r.dataset.code !== src);
-      rows.forEach(r => r.classList.add("translating"));
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model || "gemini-2.5-flash")}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: `Translate from ${getLang(src).name} into ${targets.join(", ")}. Return ONLY JSON object keys=${targets.join(",")}.\nText: ${text}` }] }],
-            generationConfig: { responseMimeType: "application/json" }
-          })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-        const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-        if (id !== reqId) return;
-        rows.forEach(r => {
-          const c = r.dataset.code;
-          if (typeof parsed[c] === "string") { const ta = r.querySelector(".row-input"); ta.value = parsed[c]; resize(ta); }
-        });
-      } catch (err) {
-        toast(`API error: ${err.message || "check key"}`);
-      } finally {
-        rows.forEach(r => r.classList.remove("translating"));
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getLang(code) {
+      return LANGUAGES.find(l => l.code === code) || LANGUAGES[0];
+    }
+
+    function showToast(msg, ms = 2400) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), ms);
+    }
+
+    function setStatus(msg, isError = false, showKeyBtn = false) {
+      const strip = document.getElementById("statusStrip");
+      const text = document.getElementById("statusText");
+      const btn = document.getElementById("openKeyBtn");
+      if (!msg) {
+        strip.classList.remove("show", "err");
+        return;
+      }
+      text.textContent = msg;
+      btn.style.display = showKeyBtn ? "inline-block" : "none";
+      strip.classList.add("show");
+      strip.classList.toggle("err", isError);
+    }
+
+    function updateStatusStrip() {
+      if (!state.apiKey) {
+        setStatus("API key needed for live Gemini translation.", false, true);
+      } else {
+        setStatus("", false, false);
       }
     }
 
-    const clearAll = () => { reqId++; document.querySelectorAll(".row-input").forEach(ta => { ta.value = ""; resize(ta); }); };
-    document.getElementById("clearBtn").onclick = clearAll;
-    document.getElementById("resetBtn").onclick = clearAll;
-    document.getElementById("addLangBtn").onclick = () => {
-      const g = document.getElementById("langGrid"); g.innerHTML = "";
+    function autoResize(ta) {
+      ta.style.height = "auto";
+      ta.style.height = Math.max(28, ta.scrollHeight) + "px";
+    }
+
+    function renderRows() {
+      const container = document.getElementById("rowsContainer");
+      container.innerHTML = "";
+      state.codes.forEach((code, idx) => {
+        const lang = getLang(code);
+        const row = document.createElement("div");
+        row.className = "row";
+        row.dataset.code = code;
+
+        const options = LANGUAGES.map(
+          l => `<option value="${l.code}" ${l.code === code ? "selected" : ""}>${l.code}</option>`
+        ).join("");
+
+        row.innerHTML = `
+          <div class="lang-col">
+            <span class="flag">${lang.flag}</span>
+            <select class="code-select" aria-label="Language ${idx + 1}">${options}</select>
+          </div>
+          <div class="text-col">
+            <span class="lang-name">${lang.name}</span>
+            <textarea class="row-input" rows="1" ${lang.rtl ? 'dir="rtl"' : ""} placeholder="Enter text..."></textarea>
+          </div>
+          <button class="copy-btn" type="button" title="Copy" aria-label="Copy ${lang.name}">⧉</button>
+        `;
+
+        const select = row.querySelector(".code-select");
+        const ta = row.querySelector(".row-input");
+        const copyBtn = row.querySelector(".copy-btn");
+
+        select.addEventListener("change", () => {
+          const next = getLang(select.value);
+          state.codes[idx] = next.code;
+          saveState();
+          row.dataset.code = next.code;
+          row.querySelector(".flag").textContent = next.flag;
+          row.querySelector(".lang-name").textContent = next.name;
+          ta.dir = next.rtl ? "rtl" : "ltr";
+        });
+
+        ta.addEventListener("input", () => {
+          autoResize(ta);
+          const sourceText = ta.value.trim();
+          clearTimeout(debounceTimer);
+          if (!sourceText) return;
+          debounceTimer = setTimeout(() => translateFrom(code, sourceText), 550);
+        });
+
+        copyBtn.addEventListener("click", async () => {
+          if (!ta.value) return;
+          try { await navigator.clipboard.writeText(ta.value); } catch (_) {}
+          copyBtn.classList.add("copied");
+          showToast(`Copied ${lang.code}`, 1200);
+          setTimeout(() => copyBtn.classList.remove("copied"), 800);
+        });
+
+        container.appendChild(row);
+      });
+    }
+
+    function parseJsonLoose(rawText) {
+      const cleaned = rawText
+        .replace(/^```json\s*/i, "")
+        .replace(/^```\s*/i, "")
+        .replace(/```$/i, "")
+        .trim();
+      try {
+        return JSON.parse(cleaned);
+      } catch (_) {
+        const match = cleaned.match(/\{[\s\S]*\}/);
+        if (match) return JSON.parse(match[0]);
+        return null;
+      }
+    }
+
+    async function callGemini(modelName, prompt, signal) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data?.error?.message || `HTTP ${res.status}`;
+        const err = new Error(msg);
+        err.status = res.status;
+        throw err;
+      }
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      return parseJsonLoose(text);
+    }
+
+    async function translateFrom(sourceCode, text) {
+      if (!state.apiKey) {
+        updateStatusStrip();
+        showToast("Set Gemini API key in Settings");
+        return;
+      }
+
+      const targetCodes = [...new Set(state.codes.filter(c => c !== sourceCode))];
+      if (!targetCodes.length) return;
+
+      if (activeController) activeController.abort();
+      activeController = new AbortController();
+      const reqId = ++activeRequestId;
+
+      const targetRows = [...document.querySelectorAll(".row")].filter(r => r.dataset.code !== sourceCode);
+      targetRows.forEach(r => r.classList.add("translating"));
+
+      const prompt = [
+        `Translate the following ${getLang(sourceCode).name} text into: ${targetCodes.join(", ")}.`,
+        `Return ONLY a JSON object with exact keys: ${targetCodes.join(", ")}.`,
+        "Text:",
+        text
+      ].join("
+");
+
+      const primaryModel = state.model || "gemini-2.5-flash";
+      const fallbackModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"].filter(m => m !== primaryModel);
+
+      try {
+        let parsed = null;
+        try {
+          parsed = await callGemini(primaryModel, prompt, activeController.signal);
+        } catch (err) {
+          if (err.name === "AbortError") return;
+          if (err.status === 404 || err.status === 429) {
+            for (const fb of fallbackModels) {
+              try {
+                parsed = await callGemini(fb, prompt, activeController.signal);
+                state.model = fb;
+                saveState();
+                break;
+              } catch (_) {}
+            }
+          }
+          if (!parsed) throw err;
+        }
+
+        if (reqId !== activeRequestId || !parsed) return;
+
+        targetRows.forEach(row => {
+          const code = row.dataset.code;
+          const val = parsed[code] ?? parsed[code.toLowerCase()];
+          if (typeof val === "string") {
+            const ta = row.querySelector(".row-input");
+            ta.value = val;
+            autoResize(ta);
+          }
+        });
+        updateStatusStrip();
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        const shortMsg = (err.message || "Request failed").slice(0, 110);
+        setStatus(shortMsg, true, err.status === 400 || err.status === 403);
+        showToast(shortMsg, 3200);
+      } finally {
+        targetRows.forEach(r => r.classList.remove("translating"));
+      }
+    }
+
+    function clearTexts() {
+      clearTimeout(debounceTimer);
+      if (activeController) activeController.abort();
+      activeRequestId++;
+      document.querySelectorAll(".row-input").forEach(ta => {
+        ta.value = "";
+        autoResize(ta);
+      });
+      updateStatusStrip();
+    }
+
+    function openLangSheet() {
+      const grid = document.getElementById("langGrid");
+      grid.innerHTML = "";
       LANGUAGES.forEach(l => {
-        const b = document.createElement("button"); b.className = "lang-choice"; b.textContent = `${l.flag} ${l.name}`;
-        b.onclick = () => { state.codes.push(l.code); save(); render(); document.getElementById("langSheet").classList.remove("open"); };
-        g.appendChild(b);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lang-choice";
+        btn.textContent = `${l.flag} ${l.name} (${l.code})`;
+        btn.addEventListener("click", () => {
+          state.codes.push(l.code);
+          saveState();
+          renderRows();
+          document.getElementById("langSheet").classList.remove("open");
+          showToast(`Added ${l.name}`, 1200);
+        });
+        grid.appendChild(btn);
       });
       document.getElementById("langSheet").classList.add("open");
-    };
-    document.getElementById("closeLangSheet").onclick = () => document.getElementById("langSheet").classList.remove("open");
-    document.getElementById("menuBtn").onclick = () => {
+    }
+
+    function openSettings() {
       document.getElementById("apiKeyInput").value = state.apiKey || "";
-      document.getElementById("modelInput").value = state.model || "gemini-2.5-flash";
+      document.getElementById("modelSelect").value = state.model || "gemini-2.5-flash";
       document.getElementById("settingsSheet").classList.add("open");
-    };
-    document.getElementById("closeSettingsSheet").onclick = () => document.getElementById("settingsSheet").classList.remove("open");
-    document.getElementById("saveSettingsBtn").onclick = () => {
+    }
+
+    document.getElementById("addLangBtn").addEventListener("click", openLangSheet);
+    document.getElementById("closeLangSheet").addEventListener("click", () => document.getElementById("langSheet").classList.remove("open"));
+    document.getElementById("clearBtn").addEventListener("click", clearTexts);
+    document.getElementById("resetBtn").addEventListener("click", clearTexts);
+    document.getElementById("menuBtn").addEventListener("click", openSettings);
+    document.getElementById("openKeyBtn").addEventListener("click", openSettings);
+    document.getElementById("closeSettingsSheet").addEventListener("click", () => document.getElementById("settingsSheet").classList.remove("open"));
+
+    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
       state.apiKey = document.getElementById("apiKeyInput").value.trim();
-      state.model = document.getElementById("modelInput").value.trim() || "gemini-2.5-flash";
-      save(); document.getElementById("settingsSheet").classList.remove("open"); toast("Saved");
-    };
-    render();
+      state.model = document.getElementById("modelSelect").value;
+      saveState();
+      updateStatusStrip();
+      document.getElementById("settingsSheet").classList.remove("open");
+      showToast("Saved", 1200);
+    });
+
+    document.querySelectorAll(".backdrop").forEach(b => {
+      b.addEventListener("click", e => { if (e.target === b) b.classList.remove("open"); });
+    });
+
+    // Eski bozuk Service Worker'lari temizle (GitHub Pages alt dizin cache sorununu bitirir)
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(r => r.unregister());
+      }).catch(() => {});
+    }
+
+    updateStatusStrip();
+    renderRows();
   </script>
 </body>
 </html>
